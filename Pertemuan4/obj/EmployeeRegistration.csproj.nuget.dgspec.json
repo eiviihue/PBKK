@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "e:\\PBKK\\Pertemuan4\\EmployeeRegistration.csproj": {}
+    "E:\\PBKK\\Pertemuan4\\EmployeeRegistration.csproj": {}
   },
   "projects": {
-    "e:\\PBKK\\Pertemuan4\\EmployeeRegistration.csproj": {
+    "E:\\PBKK\\Pertemuan4\\EmployeeRegistration.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "e:\\PBKK\\Pertemuan4\\EmployeeRegistration.csproj",
+        "projectUniqueName": "E:\\PBKK\\Pertemuan4\\EmployeeRegistration.csproj",
         "projectName": "EmployeeRegistration",
-        "projectPath": "e:\\PBKK\\Pertemuan4\\EmployeeRegistration.csproj",
+        "projectPath": "E:\\PBKK\\Pertemuan4\\EmployeeRegistration.csproj",
         "packagesPath": "C:\\Users\\eiviihue\\.nuget\\packages\\",
-        "outputPath": "e:\\PBKK\\Pertemuan4\\obj\\",
+        "outputPath": "E:\\PBKK\\Pertemuan4\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\eiviihue\\AppData\\Roaming\\NuGet\\NuGet.Config",

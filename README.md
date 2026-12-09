@@ -10,7 +10,7 @@ Semua dokumentasi dan source code untuk mata kuliah Pemrograman Berbasis Kerangk
 - [Pertemuan 4](./Pertemuan4/Dokumentasi_Pertemuan4.md): Aplikasi WPF `EmployeeRegistration` dengan validasi input, pencarian real-time, dan konfirmasi hapus.
 - [Pertemuan 5](./Pertemuan5/Dokumentasi_Pertemuan5.md): Aplikasi WPF `StudentManager` berbasis MVVM, ADO.NET, dan SQL Server LocalDB (`StudentDB`).
 - [Pertemuan 6](./Pertemuan6/Dokumentasi_Pertemuan6.md): Integrasi Database Relasional SQL Server (`StudentRegistrationDB`) dan aplikasi WPF `StudentRegistration` (ADO.NET + JOIN + filter program studi).
-- Pertemuan 9 (CodeIgniter 4):
+- [Pertemuan 9](./Pertemuan9/Dokumentasi_Pertemuan9.md) (CodeIgniter 4):
   - [Latihan 1 — Inventaris Barang SBAdmin CI4](./Pertemuan9/Latihan1_CI4/Dokumentasi_Latihan1.md): Routing, Controller, Bootstrap SBAdmin, Model CRUD, File Upload, dan `AuthFilter` berbasis role.
   - [Latihan 2 (1) — SIAKAD Sederhana](./Pertemuan9/Latihan2_Siakad/Dokumentasi_Siakad.md): Sistem Informasi Akademik (Mahasiswa, Dosen, Mata Kuliah, KRS, KHS & perhitungan IPK).
   - [Latihan 2 (2) — FreshFruit Toko Buah Online](./Pertemuan9/Latihan2_TokoBuah/Dokumentasi_TokoBuah.md): Katalog buah, keranjang belanja, checkout, riwayat pesanan, dan panel admin.

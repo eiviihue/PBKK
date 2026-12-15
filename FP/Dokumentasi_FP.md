@@ -115,30 +115,22 @@ Akun bawaan hasil seeding (`ConcertaSeeder`):
 
 ---
 
-### 11. Rencana & Placeholder Deployment ke Railway (Repo GitHub Terpisah)
+### 11. Deployment Produksi ke Railway (PostgreSQL + Repo GitHub Terpisah)
 
-Konfigurasi deployment Railway sudah disiapkan di dalam folder [`concerta/`](concerta/) agar dapat langsung dideploy dari repository GitHub terpisah:
+Aplikasi **CONCERTA** telah dideploy ke **Railway** menggunakan repository GitHub terpisah dan database managed **PostgreSQL 18** persisten (terhubung lewat private network Railway dengan volume permanen dan fitur *Database Data Table Viewer* di dashboard Railway):
 
-| Item | Nilai / Placeholder |
+| Item | Detail |
 |---|---|
 | Platform Hosting | Railway (`Dockerfile` + `railway.json`) |
-| Live URL (Placeholder) | `https://concerta-production.up.railway.app` *(perbarui setelah domain Railway digenerate)* |
-| GitHub Repo Deploy (Placeholder) | `https://github.com/<akun-gh-kedua>/concerta` |
+| Live URL | [https://concerta-production.up.railway.app](https://concerta-production.up.railway.app) |
+| GitHub Repo Deploy | [https://github.com/aqila165/Concerta](https://github.com/aqila165/Concerta) |
+| Database Produksi | Railway Managed **PostgreSQL 18** (`DB_CONNECTION=pgsql`, persistent volume `/var/lib/postgresql/data`) |
 | Healthcheck Endpoint | `/up` |
 | Konfigurasi Build & Start | [`concerta/Dockerfile`](concerta/Dockerfile), [`concerta/railway.json`](concerta/railway.json), [`concerta/scripts/railway-start.sh`](concerta/scripts/railway-start.sh), [`concerta/.env.railway.example`](concerta/.env.railway.example) |
 
-#### Langkah Push ke Akun GitHub Kedua & Deploy ke Railway
+#### Alur Deployment & Sinkronisasi Database
 
-1. Inisialisasi repository terpisah khusus isi folder `FP/concerta`:
-   ```powershell
-   cd "e:\PBKK\FP\concerta"
-   git init
-   git branch -M main
-   git add .
-   git commit -m "Initial deploy-ready CONCERTA Laravel 13 app"
-   git remote add origin https://github.com/<akun-gh-kedua>/concerta.git
-   git push -u origin main
-   ```
-2. Masuk ke [railway.com](https://railway.com) -> **New Project** -> **Deploy from GitHub repo** -> pilih `<akun-gh-kedua>/concerta`.
-3. Tambahkan service **MySQL** (opsional; bisa juga pakai `DB_CONNECTION=sqlite` untuk demo cepat) lalu atur environment variables sesuai [`concerta/.env.railway.example`](concerta/.env.railway.example).
-4. Klik **Settings -> Networking -> Generate Domain** untuk mendapatkan URL publik, lalu perbarui `APP_URL` dan placeholder Live URL pada tabel di atas.
+1. Repository terpisah [`aqila165/Concerta`](https://github.com/aqila165/Concerta) dihubungkan ke service `concerta` pada project Railway (`production`) dengan *auto-deploy* di branch `main`.
+2. Service managed **Postgres** (`ghcr.io/railwayapp-templates/postgres-ssl:18`) diprovision di project yang sama dan disambungkan melalui reference variables `${{Postgres.DATABASE_URL}}`, `${{Postgres.PGHOST}}`, `${{Postgres.PGPORT}}`, `${{Postgres.PGDATABASE}}`, `${{Postgres.PGUSER}}`, dan `${{Postgres.PGPASSWORD}}`.
+3. `Dockerfile` (`php:8.4-cli-alpine`) memasang ekstensi `pdo_pgsql`, `pdo_mysql`, `pdo_sqlite`, `mbstring`, dan `zip`. Saat container start, [`scripts/railway-start.sh`](concerta/scripts/railway-start.sh) otomatis menjalankan `php artisan migrate --force`, mengisi `ConcertaSeeder` jika tabel `events` masih kosong, melakukan caching konfigurasi/view, dan melayani traffic pada `$PORT`.
+4. Seluruh 13 tabel (`users`, `roles`, `events`, `ticket_categories`, `bookings`, `payments`, `e_tickets`, `check_ins`, `activity_logs`, dll.) dapat dilihat dan diedit langsung dari tab **Database -> Data** pada dashboard service **Postgres** di Railway.

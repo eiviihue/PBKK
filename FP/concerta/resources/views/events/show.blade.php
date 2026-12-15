@@ -55,7 +55,7 @@
                     <label class="form-label fw-bold small">1. Pilih Kategori Tiket</label>
                     <div class="d-flex flex-column gap-2 mb-3">
                         @foreach ($event->ticketCategories as $i => $tier)
-                        <label class="nj-card-flat p-3 d-flex justify-content-between align-items-center" style="cursor:pointer; {{ $tier->available === 0 ? 'opacity:.5' : '' }}">
+                        <label class="nj-card-flat nj-tier-option p-3 d-flex justify-content-between align-items-center" style="cursor:pointer; {{ $tier->available === 0 ? 'opacity:.5' : '' }}">
                             <div class="d-flex align-items-center gap-2">
                                 <input type="radio" name="ticket_category_id" value="{{ $tier->id }}" data-price="{{ $tier->price }}"
                                        class="form-check-input border-dark mt-0" {{ $i === 0 && $tier->available > 0 ? 'checked' : '' }} {{ $tier->available === 0 ? 'disabled' : '' }} required>
@@ -125,6 +125,10 @@
 @push('scripts')
 <script>
 function recalc() {
+    document.querySelectorAll('.nj-tier-option').forEach(lbl => {
+        const r = lbl.querySelector('input[type="radio"]');
+        lbl.classList.toggle('is-selected', Boolean(r && r.checked));
+    });
     const radio = document.querySelector('input[name="ticket_category_id"]:checked');
     const qtyEl = document.getElementById('qtyInput');
     if (!radio || !qtyEl) return;
@@ -132,8 +136,12 @@ function recalc() {
     const qty = Math.max(1, parseInt(qtyEl.value || '1', 10));
     const sub = price * qty;
     const tot = sub + 15000;
+    const totalEl = document.getElementById('totalText');
     document.getElementById('subtotalText').textContent = 'Rp ' + sub.toLocaleString('id-ID');
-    document.getElementById('totalText').textContent = 'Rp ' + tot.toLocaleString('id-ID');
+    totalEl.textContent = 'Rp ' + tot.toLocaleString('id-ID');
+    totalEl.classList.remove('nj-pop-in');
+    void totalEl.offsetWidth;
+    totalEl.classList.add('nj-pop-in');
 }
 document.querySelectorAll('input[name="ticket_category_id"]').forEach(r => r.addEventListener('change', recalc));
 document.getElementById('qtyInput')?.addEventListener('input', recalc);

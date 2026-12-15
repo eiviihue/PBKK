@@ -12,8 +12,17 @@
 
 <div class="row g-4">
     <div class="col-lg-5">
-        <div class="nj-card p-4 mb-4">
-            <h5 class="fw-bold mb-2">Scan / Masukkan QR Token Tiket</h5>
+        <div class="nj-card nj-scan-frame p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="fw-bold mb-0">Scan / Masukkan QR Token Tiket</h5>
+                <span class="nj-badge nj-mono d-inline-flex align-items-center gap-1" style="font-size:0.68rem">
+                    <span class="rounded-circle d-inline-block" style="width:7px;height:7px;background:#7C3AED;"></span> SCANNER LIVE
+                </span>
+            </div>
+            <div class="nj-scan-frame border border-2 border-dark rounded-3 p-2 mb-3 text-center nj-mono small" style="background:var(--nj-paper); height:44px; display:flex; align-items:center; justify-content:center;">
+                <div class="nj-scan-laser" aria-hidden="true"></div>
+                <span class="text-secondary" style="font-size:0.72rem; position:relative; z-index:1;">READY TO VERIFY CONCERTA QR PASS</span>
+            </div>
             <p class="small text-secondary mb-3">Sistem memverifikasi keaslian token, status pembayaran <code>Paid</code>, dan mencegah penggunaan ulang tiket (<code>Used</code>).</p>
 
             <form method="POST" action="{{ route('officer.checkin.validate') }}">
@@ -26,7 +35,7 @@
             </form>
 
             @if ($result)
-                <div class="mt-4 p-3 rounded-3 border border-2 {{ $result['ok'] ? 'border-dark' : 'border-danger' }}"
+                <div class="mt-4 p-3 rounded-3 border border-2 nj-pop-in {{ $result['ok'] ? 'border-dark' : 'border-danger' }}"
                      style="background: {{ $result['ok'] ? '#F5F3FF' : '#FEF2F2' }}">
                     <div class="d-flex justify-content-between align-items-center mb-1">
                         <span class="nj-badge {{ $result['ok'] ? 'nj-badge-dark' : 'text-danger border-danger' }}">{{ $result['status'] }}</span>

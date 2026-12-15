@@ -19,9 +19,9 @@
 @else
     <div class="row g-4">
         @foreach ($tickets as $t)
-        <div class="col-lg-6">
-            <!-- Signature NewJeans Identification Card Style E-Ticket -->
-            <div class="nj-id-card">
+        <div class="col-lg-6" data-reveal style="--reveal-delay: {{ $loop->index * 80 }}ms">
+            <!-- Signature NewJeans Identification Card Style E-Ticket with 3D Holographic Tilt -->
+            <div class="nj-id-card nj-tilt">
                 <div class="nj-id-header d-flex justify-content-between align-items-center">
                     <div class="d-flex align-items-center gap-2">
                         <span class="nj-wordmark fs-5">Team concerta</span>
@@ -38,7 +38,7 @@
                         <div class="col-sm-4 text-center">
                             <img src="/uploads/posters/{{ $t->event->poster }}" alt="{{ $t->event->event_name }}"
                                  class="w-100 rounded-3 border border-2 border-dark object-fit-cover mb-2" height="105" style="object-position:center 20%">
-                            <div class="d-inline-block p-1 border border-2 border-dark rounded-2 bg-white">
+                            <div class="nj-qr-box d-inline-block p-1 border border-2 border-dark rounded-2 bg-white">
                                 {!! \App\Support\QrCodeSvg::make($t->qr_token, 118) !!}
                             </div>
                         </div>

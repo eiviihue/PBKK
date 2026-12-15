@@ -23,63 +23,63 @@
 
 <!-- KPI Summary Strip -->
 <div class="row g-3 mb-4">
-    <div class="col-xl-2 col-md-4 col-6">
-        <div class="nj-card p-3 h-100">
+    <div class="col-xl-2 col-md-4 col-6" data-reveal style="--reveal-delay: 0ms">
+        <div class="nj-card nj-interactive p-3 h-100">
             <div class="d-flex justify-content-between align-items-center mb-1">
                 <span class="nj-mono text-secondary" style="font-size:0.68rem">KONSER AKTIF</span>
                 <i class="bi bi-music-note-beamed" style="color:var(--nj-violet)"></i>
             </div>
-            <div class="fs-3 fw-bold lh-1 mb-1">{{ $totalEvents }}</div>
+            <div class="fs-3 fw-bold lh-1 mb-1" data-count="{{ $totalEvents }}">{{ $totalEvents }}</div>
             <div class="nj-mono text-secondary" style="font-size:0.68rem">PUBLISHED SHOWS</div>
         </div>
     </div>
-    <div class="col-xl-2 col-md-4 col-6">
-        <div class="nj-card p-3 h-100">
+    <div class="col-xl-2 col-md-4 col-6" data-reveal style="--reveal-delay: 60ms">
+        <div class="nj-card nj-interactive p-3 h-100">
             <div class="d-flex justify-content-between align-items-center mb-1">
                 <span class="nj-mono text-secondary" style="font-size:0.68rem">TIKET TERJUAL</span>
                 <i class="bi bi-ticket-perforated-fill" style="color:var(--nj-violet)"></i>
             </div>
-            <div class="fs-3 fw-bold lh-1 mb-1">{{ number_format($ticketsSold) }}</div>
+            <div class="fs-3 fw-bold lh-1 mb-1" data-count="{{ $ticketsSold }}">{{ number_format($ticketsSold) }}</div>
             <div class="nj-mono text-secondary" style="font-size:0.68rem">{{ $occupancyPct }}% DARI {{ number_format($totalQuota) }}</div>
         </div>
     </div>
-    <div class="col-xl-2 col-md-4 col-6">
-        <div class="nj-card p-3 h-100">
+    <div class="col-xl-2 col-md-4 col-6" data-reveal style="--reveal-delay: 120ms">
+        <div class="nj-card nj-interactive p-3 h-100">
             <div class="d-flex justify-content-between align-items-center mb-1">
                 <span class="nj-mono text-secondary" style="font-size:0.68rem">BOOKINGS</span>
                 <i class="bi bi-receipt-cutoff" style="color:var(--nj-violet)"></i>
             </div>
-            <div class="fs-3 fw-bold lh-1 mb-1">{{ $totalBookings }}</div>
+            <div class="fs-3 fw-bold lh-1 mb-1" data-count="{{ $totalBookings }}">{{ $totalBookings }}</div>
             <div class="nj-mono text-secondary" style="font-size:0.68rem">{{ $paidBookings }} PAID &bull; {{ $pendingBookings }} PENDING</div>
         </div>
     </div>
-    <div class="col-xl-2 col-md-4 col-6">
-        <div class="nj-card p-3 h-100">
+    <div class="col-xl-2 col-md-4 col-6" data-reveal style="--reveal-delay: 180ms">
+        <div class="nj-card nj-interactive p-3 h-100">
             <div class="d-flex justify-content-between align-items-center mb-1">
                 <span class="nj-mono text-secondary" style="font-size:0.68rem">VENUE CHECK-IN</span>
                 <i class="bi bi-qr-code-scan" style="color:var(--nj-violet)"></i>
             </div>
-            <div class="fs-3 fw-bold lh-1 mb-1">{{ $totalCheckIns }}</div>
+            <div class="fs-3 fw-bold lh-1 mb-1" data-count="{{ $totalCheckIns }}">{{ $totalCheckIns }}</div>
             <div class="nj-mono text-secondary" style="font-size:0.68rem">VERIFIED AT GATE</div>
         </div>
     </div>
-    <div class="col-xl-2 col-md-4 col-6">
-        <div class="nj-card p-3 h-100">
+    <div class="col-xl-2 col-md-4 col-6" data-reveal style="--reveal-delay: 240ms">
+        <div class="nj-card nj-interactive p-3 h-100">
             <div class="d-flex justify-content-between align-items-center mb-1">
                 <span class="nj-mono text-secondary" style="font-size:0.68rem">PENGGUNA</span>
                 <i class="bi bi-people-fill" style="color:var(--nj-violet)"></i>
             </div>
-            <div class="fs-3 fw-bold lh-1 mb-1">{{ $totalUsers }}</div>
+            <div class="fs-3 fw-bold lh-1 mb-1" data-count="{{ $totalUsers }}">{{ $totalUsers }}</div>
             <div class="nj-mono text-secondary" style="font-size:0.68rem">4 ROLE AKTIF</div>
         </div>
     </div>
-    <div class="col-xl-2 col-md-4 col-6">
-        <div class="nj-card p-3 h-100" style="background:var(--nj-grad-soft)">
+    <div class="col-xl-2 col-md-4 col-6" data-reveal style="--reveal-delay: 300ms">
+        <div class="nj-card nj-interactive p-3 h-100" style="background:var(--nj-grad-soft)">
             <div class="d-flex justify-content-between align-items-center mb-1">
                 <span class="nj-mono fw-bold" style="font-size:0.68rem">PENDAPATAN</span>
                 <i class="bi bi-cash-stack"></i>
             </div>
-            <div class="fs-5 fw-bold lh-sm mb-1 mt-1">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</div>
+            <div class="fs-5 fw-bold lh-sm mb-1 mt-1" data-count="{{ $totalRevenue }}" data-prefix="Rp ">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</div>
             <div class="nj-mono" style="font-size:0.68rem">STATUS PAID</div>
         </div>
     </div>
@@ -157,7 +157,7 @@
                         <span class="nj-mono fw-bold flex-shrink-0" style="font-size:0.74rem">{{ $ev['pct'] }}% ({{ $ev['sold'] }}/{{ $ev['quota'] }})</span>
                     </div>
                     <div class="progress border border-dark" style="height: 10px; background:#F5F3FF; border-radius:999px">
-                        <div class="progress-bar" role="progressbar" style="width: {{ $ev['pct'] }}%; background: linear-gradient(90deg, #C4B5FD, #7C3AED)"></div>
+                        <div class="progress-bar nj-bar-fill" role="progressbar" data-bar-width="{{ $ev['pct'] }}" style="width: 0%; background: linear-gradient(90deg, #C4B5FD, #7C3AED)"></div>
                     </div>
                 </div>
                 @endforeach

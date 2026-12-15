@@ -3,9 +3,9 @@
 
 @section('content')
 <!-- Y2K NewJeans Zine Masthead & Hero Collage -->
-<section class="nj-card p-4 p-lg-5 mb-5 position-relative overflow-hidden" style="background:#FFFFFF">
-    <!-- Decorative Lavender Stars (inspired by reference poster) -->
-    <svg width="56" height="56" viewBox="0 0 64 64" class="nj-star-svg position-absolute d-none d-md-block" style="top:18px; right:26px; transform:rotate(12deg)">
+<section class="nj-card p-4 p-lg-5 mb-5 position-relative overflow-hidden" style="background:#FFFFFF" data-parallax-stage>
+    <!-- Decorative Lavender Star (floating + interactive) -->
+    <svg width="56" height="56" viewBox="0 0 64 64" class="nj-star-svg nj-star-float position-absolute d-none d-md-block" style="top:18px; right:26px;" title="Sparkle!">
         <defs><linearGradient id="st1" x1="0" y1="0" x2="0" y2="1"><stop offset="15%" stop-color="#FFFFFF"/><stop offset="68%" stop-color="#C4B5FD"/><stop offset="100%" stop-color="#7C3AED"/></linearGradient></defs>
         <polygon points="32,4 40,22 60,24 45,38 49,58 32,48 15,58 19,38 4,24 24,22" fill="url(#st1)" stroke="#111111" stroke-width="3.5" stroke-linejoin="round"/>
     </svg>
@@ -41,7 +41,7 @@
             <div class="border-top border-2 border-dark pt-2">
                 <div class="row g-2 text-center nj-mono" style="font-size:0.76rem">
                     <div class="col-4 border-end border-dark">
-                        <div class="fw-bold fs-6">{{ $events->count() }} SHOWS</div>
+                        <div class="fw-bold fs-6"><span data-count="{{ $events->count() }}">{{ $events->count() }}</span> SHOWS</div>
                         <div class="text-secondary">K-POP ACTIVE</div>
                     </div>
                     <div class="col-4 border-end border-dark">
@@ -60,7 +60,7 @@
         <div class="col-lg-6">
             <div class="position-relative p-3" style="min-height: 360px">
                 <!-- Circled Index 2 + Main Concert Photo Card -->
-                <div class="nj-card position-relative overflow-hidden mx-auto" style="max-width: 340px; transform: rotate(-1.5deg); z-index: 2;">
+                <div class="nj-card nj-parallax-layer position-relative overflow-hidden mx-auto" data-depth="-7" data-base-transform="rotate(-1.5deg)" style="max-width: 340px; transform: rotate(-1.5deg); z-index: 2;">
                     <div class="d-flex justify-content-between align-items-center px-3 py-1 border-bottom border-2 border-dark" style="background: var(--nj-grad-soft)">
                         <span class="nj-mono fw-bold" style="font-size:0.72rem">FOLDER://K-POP_TOUR_2026</span>
                         <span class="nj-circle-num" style="width:20px;height:20px;font-size:.68rem">2</span>
@@ -68,10 +68,10 @@
                     <img src="/uploads/posters/newjeans.jpg" alt="NewJeans Bunnies Camp" class="w-100 object-fit-cover" height="215" style="object-position:center 15%">
                 </div>
 
-                <!-- CD-R Disc Sticker Bottom Left (Crisp SVG with Curved Arc Text) -->
-                <div class="position-absolute d-none d-sm-block" style="bottom: -4px; left: 0; z-index: 3; width: 176px; height: 176px; transform: rotate(-10deg);">
+                <!-- CD-R Disc Sticker Bottom Left (Crisp SVG with Continuous Spin & Click Boost) -->
+                <div id="heroCdDisc" class="nj-cd-wrap nj-parallax-layer position-absolute d-none d-sm-block" data-depth="12" data-base-transform="rotate(-10deg)" title="Klik CD untuk spin boost!" style="bottom: -4px; left: 0; z-index: 3; width: 176px; height: 176px; transform: rotate(-10deg);">
                     <span class="nj-circle-num position-absolute" style="top: 4px; left: 4px; width:24px; height:24px; font-size:.72rem; z-index:2;">3</span>
-                    <svg viewBox="0 0 184 184" width="176" height="176" aria-label="CONCERTA CD-R" style="filter: drop-shadow(4px 4px 0 #111111);">
+                    <svg class="nj-cd-rotor" viewBox="0 0 184 184" width="176" height="176" aria-label="CONCERTA CD-R" style="filter: drop-shadow(4px 4px 0 #111111);">
                         <defs>
                             <linearGradient id="cdGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                                 <stop offset="0%" stop-color="#FFFFFF"/>
@@ -101,8 +101,8 @@
                     </svg>
                 </div>
 
-                <!-- Team CONCERTA Identification Card Bottom Right -->
-                <div class="nj-id-card position-absolute d-none d-sm-block" style="width: 245px; right: 0; bottom: 8px; z-index: 4; transform: rotate(3deg)">
+                <!-- Team CONCERTA Identification Card Bottom Right (3D Holographic Tilt) -->
+                <div class="nj-id-card nj-tilt position-absolute d-none d-sm-block" data-tilt-base="rotate(3deg)" style="width: 245px; right: 0; bottom: 8px; z-index: 4; transform: rotate(3deg)">
                     <div class="nj-id-header py-1 px-2 d-flex justify-content-between align-items-center">
                         <span class="fw-bold" style="font-size:0.74rem">Team CONCERTA</span>
                         <span class="nj-mono" style="font-size:0.62rem">ID CARD #001</span>
@@ -118,10 +118,10 @@
                 </div>
 
                 <!-- Floating Folder Icon Top Left -->
-                <div class="position-absolute d-none d-sm-block" style="top: 8px; left: 10px; z-index: 3; transform: rotate(-8deg)">
+                <div id="tracklistBadge" class="nj-parallax-layer position-absolute d-none d-sm-block" data-depth="15" data-base-transform="rotate(-8deg)" style="top: 8px; left: 10px; z-index: 3; transform: rotate(-8deg)">
                     <div class="nj-card-flat px-2 py-1 d-flex align-items-center gap-1" style="background: var(--nj-grad)">
                         <i class="bi bi-folder-fill"></i>
-                        <span class="nj-mono fw-bold" style="font-size:0.68rem">TRACKLIST</span>
+                        <span id="tracklistText" class="nj-mono fw-bold" style="font-size:0.68rem">TRACKLIST</span>
                     </div>
                 </div>
             </div>
@@ -158,10 +158,10 @@
     @else
         <div class="row g-4">
             @foreach ($events as $idx => $ev)
-            <div class="col-lg-3 col-md-6">
-                <div class="nj-card h-100 d-flex flex-column overflow-hidden">
+            <div class="col-lg-3 col-md-6" data-reveal style="--reveal-delay: {{ ($idx % 4) * 70 }}ms">
+                <div class="nj-card nj-interactive nj-event-card h-100 d-flex flex-column overflow-hidden">
                     <div class="position-relative border-bottom border-2 border-dark" style="height: 195px; overflow:hidden; background:#111111">
-                        <img src="/uploads/posters/{{ $ev->poster }}" alt="{{ $ev->event_name }}" class="w-100 h-100 object-fit-cover" style="object-position: center 20%">
+                        <img src="/uploads/posters/{{ $ev->poster }}" alt="{{ $ev->event_name }}" class="nj-poster-img w-100 h-100 object-fit-cover" style="object-position: center 20%">
                         <span class="nj-circle-num position-absolute top-0 start-0 m-2">{{ $idx + 1 }}</span>
                         <span class="nj-badge position-absolute top-0 end-0 m-2">{{ $ev->category->category_name }}</span>
                     </div>
@@ -210,8 +210,8 @@
             ];
         @endphp
         @foreach ($guide as $g)
-        <div class="col-md-6 px-md-3">
-            <div class="nj-ruled-row d-flex gap-3 align-items-start">
+        <div class="col-md-6 px-md-3" data-reveal style="--reveal-delay: {{ $loop->index * 55 }}ms">
+            <div class="nj-ruled-row nj-guide-row d-flex gap-3 align-items-start">
                 <span class="nj-mono fw-bold" style="color:var(--nj-violet)">{{ $g[0] }}</span>
                 <div>
                     <div class="fw-bold small">{{ $g[1] }}</div>
@@ -223,3 +223,18 @@
     </div>
 </section>
 @endsection
+
+@push('scripts')
+<script>
+const cd = document.getElementById('heroCdDisc');
+const trackText = document.getElementById('tracklistText');
+if (cd) {
+    cd.addEventListener('click', () => {
+        const boosted = cd.classList.toggle('is-boosted');
+        if (trackText) {
+            trackText.textContent = boosted ? 'NOW PLAYING ♪' : 'TRACKLIST';
+        }
+    });
+}
+</script>
+@endpush

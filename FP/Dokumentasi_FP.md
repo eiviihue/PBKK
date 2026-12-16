@@ -17,15 +17,17 @@ Katalog aplikasi berfokus pada konser dan fanmeeting K-Pop (*NewJeans*, *Hearts2
    - `roles`, `users`, `event_categories`, `events` (dengan *soft delete*), `ticket_categories`, `bookings`, `booking_items`, `payments`, `payment_logs`, `e_tickets`, `check_ins`, `activity_logs`, dan `event_officers`.
 3. **Landing Page & Event Discovery (`HomeController`)**:
    - Hero collage Y2K dengan piringan CD-R SVG, pencarian nama artis/konser/venue, filter folder-tab kategori (*Konser Tur*, *Fanmeeting*, *Festival K-Pop*, *Showcase & Live*), dan panduan 6 langkah pemesanan.
-4. **Booking, Atomic Stock Locking & Payment (`BookingController`)**:
+4. **Booking, Atomic Stock Locking, Pembayaran & Persetujuan Admin (`BookingController`, `AdminController`)**:
    - Pemilihan kategori tiket (`CAT`, `Festival`, `VIP`) dengan validasi `Available = Quota - Reserved - Sold` dalam `DB::transaction` + `lockForUpdate()`.
-   - Perhitungan otomatis `Total = (Harga × Qty) + Biaya Layanan Admin`, nomor booking unik (`CRT-...`), batas pembayaran 15 menit, pembatalan yang mengembalikan kuota, pilihan metode pembayaran (`QRIS`, `Virtual Account`, `E-Wallet`, `Transfer Bank`), pencatatan `payment_logs`, serta endpoint webhook `/webhooks/payment`.
-5. **E-Ticket Identification Card + QR Code & Download PDF (`ETicketController`, `QrCodeSvg`, `SimplePdfDocument`)**:
-   - Penerbitan otomatis kode tiket unik & `qr_token`, tampilan **Team CONCERTA Identification Card** beserta QR Code SVG tajam, dan unduh file **PDF**.
-6. **QR Gate Check-In Validation (`ValidationController`)**:
-   - Validasi QR token secara atomik oleh `Ticket Officer`, `Organizer`, atau `Admin`. Tiket berstatus `Paid` & `Valid` langsung berubah menjadi `Used` dan tercatat pada `check_ins`; percobaan scan ulang ditolak otomatis dengan status `DUPLICATE`.
-7. **Admin Dashboard & Reporting (`AdminController`, `ReportController`)**:
-   - Dashboard analitik lengkap: 6 metrik KPI, 2 grafik **Chart.js** (*Stacked Bar* Penjualan vs Sisa Kuota dan *Doughnut* Distribusi Kategori), progress bar okupansi tiap konser, tabel booking terbaru, riwayat check-in, audit `activity_logs`, manajemen konser/tier tiket/pengguna, serta ekspor laporan **PDF** dan **CSV/Excel**.
+   - Setelah customer mengonfirmasi pembayaran (`QRIS`, `Virtual Account`, `E-Wallet`, `Transfer Bank`), status pesanan menjadi **`Waiting Approval`** (stok tetap terkunci aman). Admin memverifikasi dan menekan **Setujui** untuk memindahkan stok ke `sold_qty` dan menerbitkan E-Ticket, atau **Tolak** untuk melepas stok kembali.
+5. **E-Ticket Identification Card + ISO-18004 QR Code & Vector PDF (`ETicketController`, `QrCodeSvg`, `SimplePdfDocument`)**:
+   - QR Code dibangun memakai standar **ISO-18004** (`chillerlan/php-qrcode`) sehingga dapat dipindai kamera sungguhan di layar maupun cetakan PDF.
+   - Output **Download PDF** berupa kartu **Team CONCERTA Identification Card** berdesain vektor lengkap (header lavender-ink, shadow neo-brutalist, QR Code vektor tajam, detail konser & pemegang tiket, *tear-off gate entry stub*, serta panduan masuk venue).
+6. **Live Camera QR Gate Check-In (`ValidationController`, `html5-qrcode`)**:
+   - Petugas gerbang (`/officer/checkin`) dapat meminta izin kamera browser (`Buka Kamera & Scan QR`), memilih kamera belakang/depan, atau memindai dari file gambar QR. Token yang terbaca otomatis memvalidasi status `Paid` & `Valid`, menandai `Used`, mencatat `check_ins`, dan menolak duplikat.
+7. **Admin Dashboard, Laporan Keuangan Lengkap & Multi-Page PDF/CSV (`AdminController`, `ReportController`)**:
+   - Dashboard dilengkapi **Antrean Persetujuan Pemesanan**, **Ringkasan Keuangan** (Pendapatan Verified, Subtotal Tiket + Biaya Admin, Menunggu Approval, Breakdown per Metode Pembayaran), 6 KPI, 2 grafik **Chart.js**, progress bar okupansi, dan *audit activity logs*.
+   - Halaman `/admin/reports` menyajikan filter per konser/status, 4 tabel keuangan & operasional lengkap (Metode Pembayaran, Penjualan per Konser, **Financial Ledger Riwayat Pemesanan & Pembayaran Lengkap**, dan Kehadiran Check-In) beserta ekspor **PDF multi-halaman berdesain tabel** dan **CSV/Excel 17 kolom**.
 
 ---
 
@@ -53,43 +55,43 @@ Halaman `/events/{slug}` menampilkan detail jadwal, venue, daftar tier tiket bes
 
 ---
 
-### 5. Booking Receipt & Payment Gateway
+### 5. Booking Receipt, Payment Gateway & Status Menunggu Persetujuan Admin
 
-Setelah pemesanan dibuat, kuota tiket langsung direservasi (`reserved_qty`) dengan batas waktu pembayaran 15 menit. Customer dapat mengonfirmasi pembayaran untuk menerbitkan E-Ticket atau membatalkan booking untuk melepas stok kembali.
+Setelah pemesanan dibuat, kuota tiket langsung direservasi (`reserved_qty`) selama 15 menit. Saat customer mengonfirmasi pembayaran, status pesanan berubah menjadi **`WAITING APPROVAL`** hingga Admin menyetujui pesanan untuk menerbitkan E-Ticket.
 
-![Halaman Booking Receipt dan Pembayaran](image-3.png)
+![Halaman Booking Receipt dan Status Waiting Approval](image-3.png)
 
 ---
 
-### 6. E-Ticket Identification Card + QR Code & Download PDF
+### 6. E-Ticket Identification Card + ISO-18004 QR Code & Vector PDF
 
-Setelah pembayaran berstatus `Paid`, E-Ticket otomatis diterbitkan di `/customer/tickets` bergaya **Team CONCERTA Identification Card** dengan QR Code SVG unik, badge status (`VALID` / `USED`), tautan invoice, dan tombol **Download PDF**.
+Setelah disetujui Admin (`Paid`), E-Ticket otomatis diterbitkan di `/customer/tickets` bergaya **Team CONCERTA Identification Card** dengan QR Code ISO-18004 yang dapat dipindai kamera, badge status (`VALID` / `USED`), tautan invoice, dan tombol **Download PDF** berdesain kartu + *gate entry stub*.
 
 ![E-Ticket Identification Card dan QR Code](image-4.png)
 
 ---
 
-### 7. Validasi QR Check-In Venue (Ticket Officer)
+### 7. Validasi QR Check-In Venue (Live Camera Scanner — Ticket Officer)
 
-Halaman `/officer/checkin` memvalidasi `qr_token` / kode tiket saat peserta masuk venue. Tiket yang sah langsung dicatat pada riwayat check-in dan ditandai `Used` agar tidak dapat dipindai ulang.
+Halaman `/officer/checkin` menyediakan pemindai **Kamera QR langsung (`html5-qrcode`)** dengan permintaan izin kamera browser, pemilih kamera depan/belakang, fallback scan dari file gambar, serta input manual. Tiket sah langsung dicatat pada riwayat check-in dan ditandai `Used` agar tidak dapat dipindai ulang.
 
-![Validasi QR Check-In Venue](image-5.png)
+![Validasi QR Check-In Venue dengan Live Camera Scanner](image-5.png)
 
 ---
 
-### 8. Admin Dashboard (KPI, Dual Chart.js & Audit Logs)
+### 8. Admin Dashboard (Approval Queue, Ringkasan Keuangan & Dual Chart.js)
 
-Halaman `/admin/dashboard` hanya dapat diakses setelah login akun `admin` atau `organizer`. Menampilkan 6 KPI ringkasan, grafik *Stacked Bar* **Penjualan Tiket vs Sisa Kuota per Konser**, grafik *Doughnut* **Distribusi per Kategori**, progress bar okupansi, transaksi terbaru, riwayat check-in, dan *audit activity logs*.
+Halaman `/admin/dashboard` hanya dapat diakses setelah login akun `admin` atau `organizer`. Menampilkan 6 KPI ringkasan, **Antrean Persetujuan Pemesanan Tiket** (tombol **Setujui** / **Tolak**), **Ringkasan Laporan Keuangan** (subtotal, biaya admin, breakdown per metode bayar), 2 grafik **Chart.js**, progress bar okupansi, transaksi terbaru, riwayat check-in, dan *audit activity logs*.
 
 ![Admin Dashboard CONCERTA](image-6.png)
 
 ---
 
-### 9. Laporan Penjualan & Kehadiran (Export PDF & CSV)
+### 9. Laporan Keuangan, Penjualan & Kehadiran Lengkap (Export PDF & CSV)
 
-Halaman `/admin/reports` menampilkan rekap kuota, tiket terjual, sisa kuota, total pendapatan per konser, dan rekap kehadiran check-in lengkap dengan tombol **Download PDF** dan **Export CSV / Excel**.
+Halaman `/admin/reports` menyajikan filter per konser & status, 4 kartu ringkasan keuangan, rekap pendapatan per metode pembayaran, rekap per konser, **Financial Ledger riwayat pemesanan & pembayaran lengkap**, dan rekap kehadiran check-in — seluruhnya dapat diunduh sebagai **Laporan Keuangan PDF multi-halaman** atau **CSV/Excel 17 kolom**.
 
-![Laporan Penjualan dan Kehadiran CONCERTA](image-7.png)
+![Laporan Keuangan dan Penjualan CONCERTA](image-7.png)
 
 ---
 

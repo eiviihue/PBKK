@@ -50,6 +50,8 @@ Route::middleware(['auth', 'role:admin,organizer'])->prefix('admin')->name('admi
     Route::post('/events/{event}/tiers', [AdminController::class, 'storeTicketTier'])->name('events.tiers');
     Route::delete('/events/{event}', [AdminController::class, 'deleteEvent'])->name('events.destroy');
     Route::get('/bookings', [AdminController::class, 'bookings'])->name('bookings');
+    Route::post('/bookings/{booking}/approve', [AdminController::class, 'approveBooking'])->name('bookings.approve');
+    Route::post('/bookings/{booking}/reject', [AdminController::class, 'rejectBooking'])->name('bookings.reject');
     Route::get('/reports', [ReportController::class, 'index'])->name('reports');
     Route::get('/reports/pdf', [ReportController::class, 'exportPdf'])->name('reports.pdf');
     Route::get('/reports/csv', [ReportController::class, 'exportCsv'])->name('reports.csv');

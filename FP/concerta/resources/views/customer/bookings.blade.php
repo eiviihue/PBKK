@@ -41,10 +41,20 @@
                     </td>
                     <td class="fw-bold" style="color:var(--nj-violet)">Rp {{ number_format($b->total_amount, 0, ',', '.') }}</td>
                     <td>
-                        <span class="nj-badge {{ $b->status === 'Paid' ? 'nj-badge-dark' : '' }}">{{ strtoupper($b->status) }}</span>
+                        @if ($b->status === 'Paid')
+                            <span class="nj-badge nj-badge-dark">PAID</span>
+                        @elseif ($b->status === 'Waiting Approval')
+                            <span class="nj-badge" style="background:#FEF3C7">WAITING APPROVAL</span>
+                        @elseif (in_array($b->status, ['Rejected', 'Cancelled'], true))
+                            <span class="nj-badge border-danger text-danger" style="background:#FEF2F2">{{ strtoupper($b->status) }}</span>
+                        @else
+                            <span class="nj-badge">{{ strtoupper($b->status) }}</span>
+                        @endif
                     </td>
                     <td>
-                        <a href="{{ route('customer.bookings.show', $b->booking_code) }}" class="btn btn-sm nj-btn-outline px-3">Detail / Bayar</a>
+                        <a href="{{ route('customer.bookings.show', $b->booking_code) }}" class="btn btn-sm nj-btn-outline px-3">
+                            {{ $b->status === 'Pending' ? 'Bayar' : 'Detail' }}
+                        </a>
                     </td>
                 </tr>
                 @empty

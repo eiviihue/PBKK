@@ -125,13 +125,22 @@ class BookingController extends Controller
             ->firstOrFail();
 
         if ($booking->status === 'Paid') {
-            return redirect()->route('customer.tickets')->with('success', 'Booking ini sudah dibayar.');
+            return redirect()->route('customer.tickets')->with('success', 'Booking ini sudah disetujui dan E-Ticket telah diterbitkan.');
+        }
+
+        if ($booking->status === 'Waiting Approval') {
+            return redirect()->route('customer.bookings.show', $booking->booking_code)
+                ->with('success', 'Pembayaran Anda sudah tercatat dan sedang menunggu persetujuan Admin.');
+        }
+
+        if ($booking->status !== 'Pending') {
+            return back()->with('error', 'Booking berstatus ' . $booking->status . ' tidak dapat dibayar.');
         }
 
         DB::transaction(function () use ($booking, $request) {
             $payment = $booking->latestPayment;
             $payment->update([
-                'payment_status' => 'Paid',
+                'payment_status' => 'Waiting Approval',
                 'paid_at'        => now(),
             ]);
 
@@ -142,46 +151,24 @@ class BookingController extends Controller
                     'booking_code' => $booking->booking_code,
                     'method'       => $payment->payment_method,
                     'amount'       => $payment->amount,
-                    'status'       => 'settlement',
+                    'status'       => 'awaiting_admin_approval',
                 ]),
                 'signature_valid'  => true,
                 'processed_at'     => now(),
             ]);
 
-            $booking->update(['status' => 'Paid']);
-
-            foreach ($booking->items as $item) {
-                $tier = TicketCategory::lockForUpdate()->find($item->ticket_category_id);
-                if ($tier) {
-                    $tier->reserved_qty = max(0, (int) $tier->reserved_qty - (int) $item->quantity);
-                    $tier->sold_qty     = (int) $tier->sold_qty + (int) $item->quantity;
-                    $tier->save();
-                }
-
-                for ($i = 1; $i <= (int) $item->quantity; $i++) {
-                    ETicket::create([
-                        'booking_item_id' => $item->id,
-                        'booking_id'      => $booking->id,
-                        'event_id'        => $booking->event_id,
-                        'ticket_code'     => 'TKT-' . date('ym') . '-' . strtoupper(Str::random(6)),
-                        'attendee_name'   => $booking->attendee_name,
-                        'attendee_email'  => $booking->attendee_email,
-                        'qr_token'        => 'CRT-QR-' . strtoupper(Str::random(14)),
-                        'status'          => 'Valid',
-                        'issued_at'       => now(),
-                    ]);
-                }
-            }
+            $booking->update(['status' => 'Waiting Approval']);
 
             ActivityLog::create([
                 'user_id'     => auth()->id(),
-                'activity'    => 'PAYMENT_VERIFIED',
-                'description' => "Pembayaran {$payment->payment_reference} diverifikasi & E-Ticket diterbitkan.",
+                'activity'    => 'PAYMENT_SUBMITTED',
+                'description' => "Pembayaran {$payment->payment_reference} dikirim untuk booking {$booking->booking_code}, menunggu persetujuan admin.",
                 'ip_address'  => $request->ip(),
             ]);
         });
 
-        return redirect()->route('customer.tickets')->with('success', 'Pembayaran berhasil! E-Ticket ID Card + QR Code telah diterbitkan.');
+        return redirect()->route('customer.bookings.show', $booking->booking_code)
+            ->with('success', 'Pembayaran diterima! Menunggu persetujuan Admin sebelum E-Ticket ID Card + QR Code diterbitkan.');
     }
 
     public function cancel(string $code)

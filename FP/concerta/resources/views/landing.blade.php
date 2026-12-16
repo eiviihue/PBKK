@@ -204,9 +204,9 @@
                 ['01', 'Pilih Konser K-Pop', 'Jelajahi jadwal tur & fanmeeting dan cek sisa kuota kategori tiket live.'],
                 ['02', 'Reservasi Tiket', 'Pilih tier (CAT / Festival / VIP) dan jumlah tiket; stok dikunci otomatis.'],
                 ['03', 'Isi Data & Checkout', 'Masukkan data pemesan untuk tercetak pada CONCERTA Identification Card.'],
-                ['04', 'Pembayaran Digital', 'Bayar via QRIS, Virtual Account, E-Wallet, atau Transfer Bank.'],
-                ['05', 'Terbit E-Ticket ID Card', 'Setelah Paid, E-Ticket bergaya ID Card + QR Code & PDF langsung terbit.'],
-                ['06', 'Validasi QR di Venue', 'Ticket Officer memindai QR token — tiket valid langsung tercatat Checked-In.'],
+                ['04', 'Pembayaran & Approval Admin', 'Bayar via QRIS / VA / E-Wallet lalu Admin memverifikasi & menyetujui pesanan.'],
+                ['05', 'Terbit E-Ticket ID Card', 'Setelah disetujui Admin, E-Ticket ID Card + QR Code & PDF resmi langsung terbit.'],
+                ['06', 'Scan Kamera QR di Venue', 'Ticket Officer memindai QR via kamera — tiket valid langsung tercatat Checked-In.'],
             ];
         @endphp
         @foreach ($guide as $g)

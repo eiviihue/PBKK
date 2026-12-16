@@ -2,20 +2,29 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{ActivityLog, Booking, CheckIn, ETicket, Event, EventCategory, Payment, Role, TicketCategory, User};
+use App\Models\{ActivityLog, Booking, CheckIn, ETicket, Event, EventCategory, Payment, PaymentLog, Role, TicketCategory, User};
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\{DB, Hash};
 use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
     public function dashboard()
     {
-        $paidBookings  = Booking::with('event')->where('status', 'Paid')->get();
-        $totalRevenue  = (int) $paidBookings->sum('total_amount');
-        $ticketsSold   = (int) TicketCategory::sum('sold_qty');
-        $totalQuota    = max(1, (int) TicketCategory::sum('quota'));
-        $occupancyPct  = round(($ticketsSold / $totalQuota) * 100, 1);
+        $allBookings     = Booking::with(['event', 'latestPayment'])->get();
+        $paidBookings    = $allBookings->where('status', 'Paid');
+        $waitingList     = $allBookings->where('status', 'Waiting Approval');
+        $pendingList     = $allBookings->where('status', 'Pending');
+
+        $totalRevenue    = (int) $paidBookings->sum('total_amount');
+        $verifiedSub     = (int) $paidBookings->sum('subtotal');
+        $verifiedFee     = (int) $paidBookings->sum('admin_fee');
+        $waitingRevenue  = (int) $waitingList->sum('total_amount');
+        $pendingRevenue  = (int) $pendingList->sum('total_amount');
+
+        $ticketsSold     = (int) TicketCategory::sum('sold_qty');
+        $totalQuota      = max(1, (int) TicketCategory::sum('quota'));
+        $occupancyPct    = round(($ticketsSold / $totalQuota) * 100, 1);
 
         $events = Event::with(['category', 'ticketCategories'])->orderBy('event_date')->get();
 
@@ -42,22 +51,43 @@ class AdminController extends Controller
             ];
         });
 
+        $paymentMethods = $paidBookings
+            ->groupBy(fn($b) => $b->latestPayment?->payment_method ?? 'Lainnya')
+            ->map(fn($grp, $method) => [
+                'method'    => $method,
+                'count'     => $grp->count(),
+                'subtotal'  => (int) $grp->sum('subtotal'),
+                'admin_fee' => (int) $grp->sum('admin_fee'),
+                'total'     => (int) $grp->sum('total_amount'),
+            ])
+            ->values();
+
         return view('admin.dashboard', [
-            'totalEvents'    => $events->count(),
-            'totalUsers'     => User::count(),
-            'totalBookings'  => Booking::count(),
-            'paidBookings'   => $paidBookings->count(),
-            'pendingBookings'=> Booking::where('status', 'Pending')->count(),
-            'totalRevenue'   => $totalRevenue,
-            'ticketsSold'    => $ticketsSold,
-            'totalQuota'     => $totalQuota,
-            'occupancyPct'   => $occupancyPct,
-            'totalCheckIns'  => CheckIn::count(),
-            'recentBookings' => Booking::with(['user', 'event', 'latestPayment'])->latest()->take(6)->get(),
-            'recentCheckIns' => CheckIn::with(['eTicket.event', 'officer'])->latest('checkin_time')->take(5)->get(),
-            'recentLogs'     => ActivityLog::with('user')->latest('id')->take(6)->get(),
-            'eventChart'     => $eventChart,
-            'categoryChart'  => $categoryChart,
+            'totalEvents'      => $events->count(),
+            'totalUsers'       => User::count(),
+            'totalBookings'    => $allBookings->count(),
+            'paidBookings'     => $paidBookings->count(),
+            'waitingCount'     => $waitingList->count(),
+            'pendingBookings'  => $pendingList->count(),
+            'totalRevenue'     => $totalRevenue,
+            'verifiedSubtotal' => $verifiedSub,
+            'verifiedAdminFee' => $verifiedFee,
+            'waitingRevenue'   => $waitingRevenue,
+            'pendingRevenue'   => $pendingRevenue,
+            'paymentMethods'   => $paymentMethods,
+            'ticketsSold'      => $ticketsSold,
+            'totalQuota'       => $totalQuota,
+            'occupancyPct'     => $occupancyPct,
+            'totalCheckIns'    => CheckIn::count(),
+            'waitingBookings'  => Booking::with(['user', 'event', 'items.ticketCategory', 'latestPayment'])
+                ->where('status', 'Waiting Approval')
+                ->latest()
+                ->get(),
+            'recentBookings'   => Booking::with(['user', 'event', 'latestPayment'])->latest()->take(6)->get(),
+            'recentCheckIns'   => CheckIn::with(['eTicket.event', 'officer'])->latest('checkin_time')->take(5)->get(),
+            'recentLogs'       => ActivityLog::with('user')->latest('id')->take(6)->get(),
+            'eventChart'       => $eventChart,
+            'categoryChart'    => $categoryChart,
         ]);
     }
 
@@ -147,11 +177,134 @@ class AdminController extends Controller
         return back()->with('success', 'Event diarsipkan (soft delete).');
     }
 
-    public function bookings()
+    public function bookings(Request $request)
     {
+        $statusFilter = trim((string) $request->query('status', ''));
+
+        $query = Booking::with(['user', 'event', 'items.ticketCategory', 'latestPayment', 'eTickets'])->latest();
+        if ($statusFilter !== '') {
+            $query->where('status', $statusFilter);
+        }
+
         return view('admin.bookings', [
-            'bookings' => Booking::with(['user', 'event', 'latestPayment', 'eTickets'])->latest()->get(),
+            'bookings'     => $query->get(),
+            'statusFilter' => $statusFilter,
+            'counts'       => [
+                'all'     => Booking::count(),
+                'waiting' => Booking::where('status', 'Waiting Approval')->count(),
+                'paid'    => Booking::where('status', 'Paid')->count(),
+                'pending' => Booking::where('status', 'Pending')->count(),
+                'rejected'=> Booking::whereIn('status', ['Rejected', 'Cancelled'])->count(),
+            ],
         ]);
+    }
+
+    public function approveBooking(Request $request, Booking $booking)
+    {
+        if ($booking->status === 'Paid') {
+            return back()->with('success', "Booking {$booking->booking_code} sudah disetujui sebelumnya.");
+        }
+
+        if (! in_array($booking->status, ['Waiting Approval', 'Pending'], true)) {
+            return back()->with('error', "Booking berstatus {$booking->status} tidak dapat disetujui.");
+        }
+
+        DB::transaction(function () use ($booking, $request) {
+            $booking = Booking::with(['items', 'latestPayment', 'eTickets'])
+                ->lockForUpdate()
+                ->findOrFail($booking->id);
+
+            if ($booking->status === 'Paid') {
+                return;
+            }
+
+            $payment = $booking->latestPayment;
+            if ($payment) {
+                $payment->update([
+                    'payment_status' => 'Paid',
+                    'paid_at'        => $payment->paid_at ?? now(),
+                ]);
+
+                PaymentLog::create([
+                    'payment_id'       => $payment->id,
+                    'gateway_event_id' => 'ADM-' . strtoupper(Str::random(8)),
+                    'payload'          => json_encode([
+                        'booking_code' => $booking->booking_code,
+                        'approved_by'  => auth()->user()->email,
+                        'status'       => 'approved_by_admin',
+                    ]),
+                    'signature_valid'  => true,
+                    'processed_at'     => now(),
+                ]);
+            }
+
+            $booking->update(['status' => 'Paid']);
+
+            foreach ($booking->items as $item) {
+                $tier = TicketCategory::lockForUpdate()->find($item->ticket_category_id);
+                if ($tier) {
+                    $tier->reserved_qty = max(0, (int) $tier->reserved_qty - (int) $item->quantity);
+                    $tier->sold_qty     = (int) $tier->sold_qty + (int) $item->quantity;
+                    $tier->save();
+                }
+
+                for ($i = 1; $i <= (int) $item->quantity; $i++) {
+                    ETicket::create([
+                        'booking_item_id' => $item->id,
+                        'booking_id'      => $booking->id,
+                        'event_id'        => $booking->event_id,
+                        'ticket_code'     => 'TKT-' . date('ym') . '-' . strtoupper(Str::random(6)),
+                        'attendee_name'   => $booking->attendee_name,
+                        'attendee_email'  => $booking->attendee_email,
+                        'qr_token'        => 'CRT-QR-' . strtoupper(Str::random(14)),
+                        'status'          => 'Valid',
+                        'issued_at'       => now(),
+                    ]);
+                }
+            }
+
+            ActivityLog::create([
+                'user_id'     => auth()->id(),
+                'activity'    => 'BOOKING_APPROVED',
+                'description' => "Admin menyetujui booking {$booking->booking_code} & menerbitkan E-Ticket.",
+                'ip_address'  => $request->ip(),
+            ]);
+        });
+
+        return back()->with('success', "Booking {$booking->booking_code} disetujui! E-Ticket ID Card + QR Code telah diterbitkan untuk customer.");
+    }
+
+    public function rejectBooking(Request $request, Booking $booking)
+    {
+        if (! in_array($booking->status, ['Waiting Approval', 'Pending'], true)) {
+            return back()->with('error', "Booking berstatus {$booking->status} tidak dapat ditolak.");
+        }
+
+        DB::transaction(function () use ($booking, $request) {
+            $booking = Booking::with(['items', 'latestPayment'])
+                ->lockForUpdate()
+                ->findOrFail($booking->id);
+
+            foreach ($booking->items as $item) {
+                $tier = TicketCategory::lockForUpdate()->find($item->ticket_category_id);
+                if ($tier) {
+                    $tier->reserved_qty = max(0, (int) $tier->reserved_qty - (int) $item->quantity);
+                    $tier->save();
+                }
+            }
+
+            $booking->update(['status' => 'Rejected']);
+            $booking->latestPayment?->update(['payment_status' => 'Rejected']);
+
+            ActivityLog::create([
+                'user_id'     => auth()->id(),
+                'activity'    => 'BOOKING_REJECTED',
+                'description' => "Admin menolak booking {$booking->booking_code} & melepas stok tiket.",
+                'ip_address'  => $request->ip(),
+            ]);
+        });
+
+        return back()->with('success', "Booking {$booking->booking_code} ditolak dan kuota tiket dilepas kembali.");
     }
 
     public function users()

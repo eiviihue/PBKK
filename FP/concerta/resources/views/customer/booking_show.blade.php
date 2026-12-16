@@ -14,7 +14,15 @@
                     <div class="nj-mono small text-secondary">BOOKING RECEIPT</div>
                     <h4 class="nj-mono fw-bold mb-0">{{ $booking->booking_code }}</h4>
                 </div>
-                <span class="nj-badge {{ $booking->status === 'Paid' ? 'nj-badge-dark' : '' }}">{{ strtoupper($booking->status) }}</span>
+                @php
+                    $badgeStyle = match ($booking->status) {
+                        'Paid'             => 'nj-badge-dark',
+                        'Waiting Approval' => 'border-warning text-dark',
+                        'Rejected', 'Cancelled' => 'border-danger text-danger',
+                        default            => '',
+                    };
+                @endphp
+                <span class="nj-badge {{ $badgeStyle }}" @if($booking->status === 'Waiting Approval') style="background:#FEF3C7" @endif>{{ strtoupper($booking->status) }}</span>
             </div>
 
             <div class="d-flex gap-3 align-items-center mb-4 p-3 rounded-3 border border-2 border-dark" style="background:var(--nj-paper)">
@@ -53,27 +61,41 @@
 
             <div class="p-3 rounded-3 border border-2 border-dark mb-3" style="background:var(--nj-paper)">
                 <div class="small"><strong>Metode:</strong> {{ $booking->latestPayment?->payment_method }}</div>
-                <div class="small"><strong>Status:</strong> {{ $booking->latestPayment?->payment_status }}</div>
+                <div class="small"><strong>Status Bayar:</strong> {{ $booking->latestPayment?->payment_status }}</div>
                 @if ($booking->status === 'Pending' && $booking->expired_at)
                     <div class="small text-danger mt-1"><strong>Batas Bayar:</strong> {{ $booking->expired_at->format('d M Y H:i') }}</div>
                 @endif
             </div>
 
             @if ($booking->status === 'Pending')
+                <div class="small text-secondary mb-3">
+                    <i class="bi bi-shield-check me-1 text-dark"></i>Setelah pembayaran dikonfirmasi, Admin CONCERTA akan memverifikasi pesanan Anda terlebih dahulu sebelum E-Ticket diterbitkan.
+                </div>
                 <form method="POST" action="{{ route('customer.bookings.pay', $booking->booking_code) }}" class="mb-2">
                     @csrf
-                    <button type="submit" class="btn nj-btn-lav w-100 py-2">Konfirmasi Bayar Sekarang (Terbitkan E-Ticket)</button>
+                    <button type="submit" class="btn nj-btn-lav w-100 py-2">Konfirmasi Bayar &amp; Ajukan Persetujuan Admin</button>
                 </form>
                 <form method="POST" action="{{ route('customer.bookings.cancel', $booking->booking_code) }}">
                     @csrf
                     <button type="submit" class="btn nj-btn-outline w-100 btn-sm py-2 text-danger">Batalkan Booking &amp; Lepas Stok</button>
                 </form>
+            @elseif ($booking->status === 'Waiting Approval')
+                <div class="p-3 rounded-3 border border-2 border-dark mb-3 small nj-pop-in" style="background:#FEF3C7">
+                    <div class="fw-bold mb-1"><i class="bi bi-hourglass-split me-1"></i>Menunggu Persetujuan Admin</div>
+                    <div>Pembayaran Anda telah tercatat pada {{ $booking->latestPayment?->paid_at?->format('d M Y H:i') }}. Kuota tiket Anda tetap terkunci aman; E-Ticket ID Card + QR Code akan otomatis terbit segera setelah Admin menyetujui pesanan ini.</div>
+                </div>
+                <a href="{{ route('customer.bookings') }}" class="btn nj-btn-outline w-100 py-2">Kembali ke Daftar Booking</a>
             @elseif ($booking->status === 'Paid')
                 <div class="alert border-2 border-dark mb-3 small fw-bold" style="background:#F5F3FF">
                     <i class="bi bi-check-circle-fill me-1" style="color:var(--nj-violet)"></i>
-                    Pembayaran terverifikasi pada {{ $booking->latestPayment?->paid_at?->format('d M Y H:i') }}.
+                    Disetujui Admin &amp; terverifikasi pada {{ $booking->latestPayment?->paid_at?->format('d M Y H:i') }}.
                 </div>
                 <a href="{{ route('customer.tickets') }}" class="btn nj-btn-ink w-100 py-2">Buka E-Ticket ID Card &amp; QR Code</a>
+            @elseif ($booking->status === 'Rejected')
+                <div class="p-3 rounded-3 border border-2 border-danger mb-3 small text-danger" style="background:#FEF2F2">
+                    <div class="fw-bold mb-1"><i class="bi bi-x-octagon-fill me-1"></i>Pemesanan Ditolak Admin</div>
+                    <div>Pemesanan ini ditolak oleh Admin dan kuota tiket telah dilepas kembali.</div>
+                </div>
             @endif
         </div>
     </div>

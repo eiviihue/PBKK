@@ -295,6 +295,43 @@ class ConcertaSeeder extends Seeder
             'note'         => 'Gate A - Verified QR Token',
         ]);
 
+        // Seed 1 Waiting Approval booking so Admin Approval Queue is ready to test
+        $ev2 = $createdEvents[1];
+        $tier2 = $ev2->ticketCategories()->first();
+        if ($tier2) {
+            $tier2->increment('reserved_qty', 2);
+            $b3 = Booking::create([
+                'booking_code'   => 'CRT-20261216-H2H3',
+                'user_id'        => $customer->id,
+                'event_id'       => $ev2->id,
+                'booking_date'   => now()->subMinutes(20),
+                'attendee_name'  => $customer->name,
+                'attendee_email' => $customer->email,
+                'attendee_phone' => $customer->phone,
+                'subtotal'       => $tier2->price * 2,
+                'admin_fee'      => 15000,
+                'discount'       => 0,
+                'total_amount'   => ($tier2->price * 2) + 15000,
+                'status'         => 'Waiting Approval',
+                'expired_at'     => now()->addMinutes(15),
+            ]);
+            BookingItem::create([
+                'booking_id'         => $b3->id,
+                'ticket_category_id' => $tier2->id,
+                'quantity'           => 2,
+                'unit_price'         => $tier2->price,
+                'subtotal'           => $tier2->price * 2,
+            ]);
+            Payment::create([
+                'booking_id'        => $b3->id,
+                'payment_reference' => 'PAY-CRT-20261216-003',
+                'payment_method'    => 'E-Wallet GoPay / OVO',
+                'amount'            => $b3->total_amount,
+                'payment_status'    => 'Waiting Approval',
+                'paid_at'           => now()->subMinutes(18),
+            ]);
+        }
+
         ActivityLog::create([
             'user_id'     => $admin->id,
             'activity'    => 'SEED_SYSTEM',

@@ -9,12 +9,12 @@
             <span class="nj-mono small text-secondary">{{ now()->format('D, d M Y • H:i') }} WIB</span>
         </div>
         <h2 class="nj-wordmark fs-2 mb-0">admin dashboard</h2>
-        <span class="nj-mono small text-secondary">MONITORING PENJUALAN TIKET, KUOTA KONSER &amp; VALIDASI CHECK-IN</span>
+        <span class="nj-mono small text-secondary">MONITORING KEUANGAN, PERSETUJUAN PEMESANAN &amp; VALIDASI CHECK-IN</span>
     </div>
     <div class="d-flex flex-wrap gap-2">
         <a href="{{ route('admin.events') }}" class="btn nj-btn-ink btn-sm px-3"><i class="bi bi-plus-lg me-1"></i>Kelola Konser</a>
         <a href="{{ route('officer.checkin') }}" class="btn nj-btn-lav btn-sm px-3"><i class="bi bi-qr-code-scan me-1"></i>Scan QR</a>
-        <a href="{{ route('admin.reports.pdf') }}" class="btn nj-btn-outline btn-sm px-3"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+        <a href="{{ route('admin.reports.pdf') }}" class="btn nj-btn-outline btn-sm px-3"><i class="bi bi-file-earmark-pdf me-1"></i>Laporan PDF</a>
         <a href="{{ route('admin.reports.csv') }}" class="btn nj-btn-outline btn-sm px-3"><i class="bi bi-file-earmark-spreadsheet me-1"></i>CSV</a>
     </div>
 </div>
@@ -44,13 +44,13 @@
         </div>
     </div>
     <div class="col-xl-2 col-md-4 col-6" data-reveal style="--reveal-delay: 120ms">
-        <div class="nj-card nj-interactive p-3 h-100">
+        <div class="nj-card nj-interactive p-3 h-100" @if($waitingCount > 0) style="background:#FFFBEB" @endif>
             <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="nj-mono text-secondary" style="font-size:0.68rem">BOOKINGS</span>
-                <i class="bi bi-receipt-cutoff" style="color:var(--nj-violet)"></i>
+                <span class="nj-mono text-secondary" style="font-size:0.68rem">PERLU APPROVAL</span>
+                <i class="bi bi-hourglass-split" style="color:#B45309"></i>
             </div>
-            <div class="fs-3 fw-bold lh-1 mb-1" data-count="{{ $totalBookings }}">{{ $totalBookings }}</div>
-            <div class="nj-mono text-secondary" style="font-size:0.68rem">{{ $paidBookings }} PAID &bull; {{ $pendingBookings }} PENDING</div>
+            <div class="fs-3 fw-bold lh-1 mb-1" data-count="{{ $waitingCount }}">{{ $waitingCount }}</div>
+            <div class="nj-mono text-secondary" style="font-size:0.68rem">Rp {{ number_format($waitingRevenue, 0, ',', '.') }}</div>
         </div>
     </div>
     <div class="col-xl-2 col-md-4 col-6" data-reveal style="--reveal-delay: 180ms">
@@ -66,21 +66,126 @@
     <div class="col-xl-2 col-md-4 col-6" data-reveal style="--reveal-delay: 240ms">
         <div class="nj-card nj-interactive p-3 h-100">
             <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="nj-mono text-secondary" style="font-size:0.68rem">PENGGUNA</span>
-                <i class="bi bi-people-fill" style="color:var(--nj-violet)"></i>
+                <span class="nj-mono text-secondary" style="font-size:0.68rem">TOTAL BOOKING</span>
+                <i class="bi bi-receipt-cutoff" style="color:var(--nj-violet)"></i>
             </div>
-            <div class="fs-3 fw-bold lh-1 mb-1" data-count="{{ $totalUsers }}">{{ $totalUsers }}</div>
-            <div class="nj-mono text-secondary" style="font-size:0.68rem">4 ROLE AKTIF</div>
+            <div class="fs-3 fw-bold lh-1 mb-1" data-count="{{ $totalBookings }}">{{ $totalBookings }}</div>
+            <div class="nj-mono text-secondary" style="font-size:0.68rem">{{ $paidBookings }} PAID &bull; {{ $pendingBookings }} UNPAID</div>
         </div>
     </div>
     <div class="col-xl-2 col-md-4 col-6" data-reveal style="--reveal-delay: 300ms">
         <div class="nj-card nj-interactive p-3 h-100" style="background:var(--nj-grad-soft)">
             <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="nj-mono fw-bold" style="font-size:0.68rem">PENDAPATAN</span>
+                <span class="nj-mono fw-bold" style="font-size:0.68rem">PENDAPATAN PAID</span>
                 <i class="bi bi-cash-stack"></i>
             </div>
             <div class="fs-5 fw-bold lh-sm mb-1 mt-1" data-count="{{ $totalRevenue }}" data-prefix="Rp ">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</div>
-            <div class="nj-mono" style="font-size:0.68rem">STATUS PAID</div>
+            <div class="nj-mono" style="font-size:0.66rem">SUB {{ number_format($verifiedSubtotal, 0, ',', '.') }} + FEE {{ number_format($verifiedAdminFee, 0, ',', '.') }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Waiting Approval Queue (Quick Action for Admin) -->
+@if ($waitingBookings->isNotEmpty())
+<div class="nj-card overflow-hidden mb-4 nj-pop-in" style="border-color:#111111">
+    <div class="p-3 border-bottom border-2 border-dark d-flex flex-wrap justify-content-between align-items-center gap-2" style="background:#FEF3C7">
+        <div class="fw-bold"><i class="bi bi-bell-fill me-2"></i>Antrean Persetujuan Pemesanan Tiket ({{ $waitingBookings->count() }})</div>
+        <a href="{{ route('admin.bookings', ['status' => 'Waiting Approval']) }}" class="nj-mono small fw-bold text-dark text-decoration-none">Kelola Semua &rarr;</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="nj-mono small border-bottom border-dark" style="background:var(--nj-paper)">
+                <tr><th>CODE</th><th>CUSTOMER</th><th>KONSER &amp; TIER</th><th>METODE &amp; REF</th><th>TOTAL</th><th class="text-end">PERSETUJUAN</th></tr>
+            </thead>
+            <tbody>
+                @foreach ($waitingBookings as $wb)
+                <tr>
+                    <td class="nj-mono fw-bold small">{{ $wb->booking_code }}</td>
+                    <td class="small"><strong>{{ $wb->attendee_name }}</strong><br><span class="text-secondary">{{ $wb->attendee_email }}</span></td>
+                    <td class="small">
+                        {{ \Illuminate\Support\Str::limit($wb->event->event_name, 28) }}
+                        @foreach ($wb->items as $it)
+                            <div class="text-secondary" style="font-size:0.72rem">{{ $it->ticketCategory->ticket_name }} &times; {{ $it->quantity }}</div>
+                        @endforeach
+                    </td>
+                    <td class="small">
+                        <div>{{ $wb->latestPayment?->payment_method ?? '-' }}</div>
+                        <div class="nj-mono text-secondary" style="font-size:0.7rem">{{ $wb->latestPayment?->payment_reference ?? '-' }}</div>
+                    </td>
+                    <td class="fw-bold small" style="color:var(--nj-violet)">Rp {{ number_format($wb->total_amount, 0, ',', '.') }}</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <form method="POST" action="{{ route('admin.bookings.approve', $wb->id) }}">
+                                @csrf
+                                <button type="submit" class="btn btn-sm nj-btn-lav px-3"><i class="bi bi-check-lg me-1"></i>Setujui</button>
+                            </form>
+                            <form method="POST" action="{{ route('admin.bookings.reject', $wb->id) }}" onsubmit="return confirm('Tolak booking ini dan lepas kuota tiket?')">
+                                @csrf
+                                <button type="submit" class="btn btn-sm nj-btn-outline px-2 text-danger"><i class="bi bi-x-lg"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
+@endif
+
+<!-- Financial Summary & Payment Method Breakdown -->
+<div class="nj-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom border-2 border-dark pb-2 mb-3">
+        <div>
+            <h6 class="fw-bold mb-0">Ringkasan Laporan Keuangan</h6>
+            <span class="nj-mono small text-secondary" style="font-size:0.72rem">BREAKDOWN PENDAPATAN VERIFIED, BIAYA ADMIN &amp; METODE PEMBAYARAN</span>
+        </div>
+        <a href="{{ route('admin.reports') }}" class="btn btn-sm nj-btn-outline px-3">Buka Laporan Lengkap &rarr;</a>
+    </div>
+    <div class="row g-3 align-items-center">
+        <div class="col-lg-5">
+            <div class="nj-ruled-row d-flex justify-content-between small">
+                <span class="nj-mono text-secondary">SUBTOTAL TIKET (PAID)</span>
+                <strong>Rp {{ number_format($verifiedSubtotal, 0, ',', '.') }}</strong>
+            </div>
+            <div class="nj-ruled-row d-flex justify-content-between small">
+                <span class="nj-mono text-secondary">PENDAPATAN BIAYA ADMIN</span>
+                <strong>Rp {{ number_format($verifiedAdminFee, 0, ',', '.') }}</strong>
+            </div>
+            <div class="nj-ruled-row d-flex justify-content-between small">
+                <span class="nj-mono text-secondary">TOTAL VERIFIED (PAID)</span>
+                <strong style="color:var(--nj-violet)">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</strong>
+            </div>
+            <div class="nj-ruled-row d-flex justify-content-between small">
+                <span class="nj-mono text-secondary">MENUNGGU APPROVAL ADMIN</span>
+                <strong style="color:#B45309">Rp {{ number_format($waitingRevenue, 0, ',', '.') }}</strong>
+            </div>
+            <div class="pt-2 d-flex justify-content-between small">
+                <span class="nj-mono text-secondary">PENDING / BELUM BAYAR</span>
+                <span class="text-secondary fw-semibold">Rp {{ number_format($pendingRevenue, 0, ',', '.') }}</span>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="table-responsive border border-2 border-dark rounded-3 overflow-hidden">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="nj-mono small border-bottom border-dark" style="background:var(--nj-paper)">
+                        <tr><th>METODE PEMBAYARAN</th><th class="text-end">TRX</th><th class="text-end">SUBTOTAL</th><th class="text-end">ADMIN FEE</th><th class="text-end">TOTAL PAID</th></tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($paymentMethods as $pm)
+                        <tr>
+                            <td class="small fw-bold">{{ $pm['method'] }}</td>
+                            <td class="nj-mono small text-end">{{ $pm['count'] }}</td>
+                            <td class="nj-mono small text-end">Rp {{ number_format($pm['subtotal'], 0, ',', '.') }}</td>
+                            <td class="nj-mono small text-end">Rp {{ number_format($pm['admin_fee'], 0, ',', '.') }}</td>
+                            <td class="nj-mono small fw-bold text-end" style="color:var(--nj-violet)">Rp {{ number_format($pm['total'], 0, ',', '.') }}</td>
+                        </tr>
+                        @empty
+                        <tr><td colspan="5" class="text-center py-3 text-secondary small">Belum ada transaksi Paid.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
@@ -132,7 +237,15 @@
                             <td class="small">{{ \Illuminate\Support\Str::limit($b->event->event_name, 22) }}</td>
                             <td class="small">{{ $b->attendee_name }}</td>
                             <td class="small fw-bold" style="color:var(--nj-violet)">Rp {{ number_format($b->total_amount, 0, ',', '.') }}</td>
-                            <td><span class="nj-badge {{ $b->status === 'Paid' ? 'nj-badge-dark' : '' }}">{{ $b->status }}</span></td>
+                            <td>
+                                @if ($b->status === 'Paid')
+                                    <span class="nj-badge nj-badge-dark">PAID</span>
+                                @elseif ($b->status === 'Waiting Approval')
+                                    <span class="nj-badge" style="background:#FEF3C7">WAITING</span>
+                                @else
+                                    <span class="nj-badge">{{ strtoupper($b->status) }}</span>
+                                @endif
+                            </td>
                         </tr>
                         @empty
                         <tr><td colspan="5" class="text-center py-4 text-secondary">Belum ada transaksi booking.</td></tr>

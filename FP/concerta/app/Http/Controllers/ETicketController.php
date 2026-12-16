@@ -19,7 +19,7 @@ class ETicketController extends Controller
 
     public function downloadPdf(string $code)
     {
-        $ticket = ETicket::with(['event', 'booking', 'bookingItem.ticketCategory'])
+        $ticket = ETicket::with(['event', 'booking.latestPayment', 'bookingItem.ticketCategory'])
             ->where('ticket_code', $code)
             ->firstOrFail();
 
@@ -27,23 +27,7 @@ class ETicketController extends Controller
             abort(403);
         }
 
-        $pdf = SimplePdfDocument::render('CONCERTA OFFICIAL E-TICKET PASS', [
-            'Ticket Code   : ' . $ticket->ticket_code,
-            'Booking Code  : ' . $ticket->booking->booking_code,
-            'Status        : ' . strtoupper($ticket->status),
-            '------------------------------------------------------------',
-            'Event         : ' . $ticket->event->event_name,
-            'Date & Time   : ' . $ticket->event->event_date->format('d M Y') . ' | ' . $ticket->event->start_time . ' - ' . $ticket->event->end_time . ' WIB',
-            'Venue         : ' . $ticket->event->venue . ' (' . $ticket->event->address . ')',
-            'Ticket Tier   : ' . $ticket->bookingItem->ticketCategory->ticket_name,
-            '------------------------------------------------------------',
-            'Attendee Name : ' . $ticket->attendee_name,
-            'Attendee Email: ' . $ticket->attendee_email,
-            'QR Token      : ' . $ticket->qr_token,
-            'Issued At     : ' . $ticket->issued_at->format('d M Y H:i:s'),
-            '------------------------------------------------------------',
-            'Show this E-Ticket QR Token to Ticket Officer at venue gate.',
-        ]);
+        $pdf = SimplePdfDocument::renderTicket($ticket);
 
         return response($pdf, 200, [
             'Content-Type'        => 'application/pdf',

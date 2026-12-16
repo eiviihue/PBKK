@@ -23,7 +23,7 @@
             </p>
 
             <!-- Search Bar styled as Y2K Folder Window -->
-            <form method="GET" action="{{ route('home') }}" class="nj-card-flat p-2 mb-4" style="background: var(--nj-paper)">
+            <form method="GET" action="{{ route('home') }}" class="nj-card-flat p-2" style="background: var(--nj-paper)">
                 <div class="row g-2 align-items-center">
                     <div class="col-sm-7">
                         <input type="text" name="q" value="{{ $q }}" class="form-control border-0 bg-transparent fw-semibold shadow-none" placeholder="Cari artis, konser, atau venue...">
@@ -36,24 +36,6 @@
                     </div>
                 </div>
             </form>
-
-            <!-- Ruled Strip like bottom of reference poster -->
-            <div class="border-top border-2 border-dark pt-2">
-                <div class="row g-2 text-center nj-mono" style="font-size:0.76rem">
-                    <div class="col-4 border-end border-dark">
-                        <div class="fw-bold fs-6"><span data-count="{{ $events->count() }}">{{ $events->count() }}</span> SHOWS</div>
-                        <div class="text-secondary">K-POP ACTIVE</div>
-                    </div>
-                    <div class="col-4 border-end border-dark">
-                        <div class="fw-bold fs-6">100% QR</div>
-                        <div class="text-secondary">ID CARD PASS</div>
-                    </div>
-                    <div class="col-4">
-                        <div class="fw-bold fs-6">15 MIN</div>
-                        <div class="text-secondary">STOCK LOCK</div>
-                    </div>
-                </div>
-            </div>
         </div>
 
         <!-- Right Y2K Collage Spread: CD Disc + Monochrome/Color Stickers + Identification Card -->
